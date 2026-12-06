@@ -976,7 +976,7 @@ class BasicFormatter(logging.Formatter):
         datefmt = datefmt or DEFAULT_DATE_FORMAT
         # Replace %f with the value of %(msecs)03d.
         if '%f' in datefmt:
-            datefmt = datefmt.replace('%f', '%03d' % record.msecs)
+            datefmt = re.sub(r'%%|%f', lambda m: '%03d' % record.msecs if m.group() == '%f' else m.group(), datefmt)
         # Delegate the actual date/time formatting to the base formatter.
         return logging.Formatter.formatTime(self, record, datefmt)
 
