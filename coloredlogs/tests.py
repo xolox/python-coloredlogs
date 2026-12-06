@@ -359,6 +359,18 @@ class ColoredLogsTestCase(TestCase):
         logging.info("This should be timestamped according to #45.")
         assert re.match(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{4}\s', stream.getvalue())
 
+    def test_escaped_milliseconds_directive(self):
+        """Preserve literal percent signs around the millisecond directive."""
+        record = logging.makeLogRecord(dict(msg='message', msecs=7))
+        for formatter_class in (coloredlogs.BasicFormatter, ColoredFormatter):
+            formatter = formatter_class()
+            for datefmt, expected in (('%f', '007'),
+                                      ('%%f', '%f'),
+                                      ('%%%f', '%007'),
+                                      ('%%%%f', '%%f'),
+                                      ('%f %%f %f', '007 %f 007')):
+                assert formatter.formatTime(record, datefmt) == expected
+
     def test_plain_text_output_format(self):
         """Inspect the plain text output of coloredlogs."""
         logger = VerboseLogger(random_string(25))
