@@ -339,6 +339,16 @@ class ColoredLogsTestCase(TestCase):
         grand_child = logging.getLogger(grand_child_name)
         return root, parent, child, grand_child
 
+    def test_no_colors_for_non_terminal_on_windows(self):
+        """Make sure enabling ANSI support on Windows doesn't force colors on streams that aren't terminals."""
+        stream = StringIO()
+        with PatchedAttribute(coloredlogs, 'on_windows', lambda: True):
+            with PatchedAttribute(coloredlogs, 'enable_ansi_support', lambda: True):
+                coloredlogs.install(stream=stream)
+                logging.info("This should not be colored.")
+        assert ANSI_CSI not in stream.getvalue()
+        assert "This should not be colored." in stream.getvalue()
+
     def test_support_for_milliseconds(self):
         """Make sure milliseconds are hidden by default but can be easily enabled."""
         # Check that the default log format doesn't include milliseconds.
