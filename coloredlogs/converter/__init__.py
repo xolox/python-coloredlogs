@@ -130,7 +130,7 @@ def convert(text, code=True, tabsize=4):
     :returns: The text converted to HTML (a string).
     """
     output = []
-    in_span = False
+    open_spans = 0
     compatible_text_styles = {
         # The following ANSI text styles have an obvious mapping to CSS.
         ANSI_TEXT_STYLES['bold']: {'font-weight': 'bold'},
@@ -143,24 +143,20 @@ def convert(text, code=True, tabsize=4):
             token = u'<a href="%s" style="color:inherit">%s</a>' % (html_encode(url), html_encode(token))
         elif token.startswith(ANSI_CSI):
             ansi_codes = token[len(ANSI_CSI):-1].split(';')
-            if all(c.isdigit() for c in ansi_codes):
-                ansi_codes = list(map(int, ansi_codes))
-            # First we check for a reset code to close the previous <span>
-            # element. As explained on Wikipedia [1] an absence of codes
-            # implies a reset code as well: "No parameters at all in ESC[m acts
-            # like a 0 reset code".
-            # [1] https://en.wikipedia.org/wiki/ANSI_escape_code#CSI_sequences
-            if in_span and (0 in ansi_codes or not ansi_codes):
-                output.append('</span>')
-                in_span = False
-            # Now we're ready to generate the next <span> element (if any) in
-            # the knowledge that we're emitting opening <span> and closing
-            # </span> tags in the correct order.
+            # An omitted SGR parameter (including ESC[m) means reset.
+            if all(not c or c.isdigit() for c in ansi_codes):
+                ansi_codes = [int(c or '0') for c in ansi_codes]
             styles = {}
             is_faint = (ANSI_TEXT_STYLES['faint'] in ansi_codes)
             is_inverse = (ANSI_TEXT_STYLES['inverse'] in ansi_codes)
             while ansi_codes:
                 number = ansi_codes.pop(0)
+                # Handle reset here so a zero color index is not a reset.
+                if number == 0:
+                    output.append('</span>' * open_spans)
+                    open_spans = 0
+                    styles.clear()
+                    continue
                 # Try to match a compatible text style.
                 if number in compatible_text_styles:
                     styles.update(compatible_text_styles[number])
@@ -217,12 +213,14 @@ def convert(text, code=True, tabsize=4):
                     styles['background-color'] = background_color
             if styles:
                 token = '<span style="%s">' % ';'.join(k + ':' + v for k, v in sorted(styles.items()))
-                in_span = True
+                open_spans += 1
             else:
                 token = ''
         else:
             token = html_encode(token)
         output.append(token)
+    if open_spans:
+        output.append('</span>' * open_spans)
     html = ''.join(output)
     html = encode_whitespace(html, tabsize)
     if code:
