@@ -11,6 +11,25 @@ to `semantic versioning`_.
 .. _Keep a Changelog: http://keepachangelog.com/
 .. _semantic versioning: http://semver.org/
 
+`Release 15.0.2`_ (2026-12-29)
+------------------------------
+
+**Python 3.13 compatibility:** Bug fix release to replace :func:`pipes.quote()`
+with :func:`shlex.quote()` as suggested in `#120`_.
+
+In `#120`_ Ben Beasley suggested switching :func:`pipes.quote()` for
+:func:`shlex.quote()` and I merged the PR as a way of giving credit.
+
+However the same fix recently went into my :pypi:`humanfriendly` package which
+also received the same conditional import and I'd like to minimize the number
+of such conditional imports, the reasoning being that if :pypi:`humanfriendly`
+had contained this "fix" all along, my other projects wouldn't have needed a
+fix at all, except for a dependency bump, which end-users are free to do anyway
+with the open-ended installation requirements I tend to use in my projects.
+
+.. _Release 15.0.2: https://github.com/xolox/python-coloredlogs/compare/15.0.1...15.0.2
+.. _#120: https://github.com/xolox/python-coloredlogs/pull/120
+
 `Release 15.0.1`_ (2021-06-11)
 ------------------------------
 
