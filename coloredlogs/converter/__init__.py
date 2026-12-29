@@ -1,7 +1,7 @@
 # Program to convert text with ANSI escape sequences to HTML.
 #
 # Author: Peter Odding <peter@peterodding.com>
-# Last Change: February 14, 2020
+# Last Change: December 29, 2026
 # URL: https://coloredlogs.readthedocs.io
 
 """Convert text with ANSI escape sequences to HTML."""
@@ -13,12 +13,8 @@ import re
 import subprocess
 import tempfile
 
-try:
-    from shlex import quote  # Python 3
-except ImportError:
-    from pipes import quote  # Python 2 (removed in 3.13)
-
 # External dependencies.
+from humanfriendly.compat import quote
 from humanfriendly.terminal import (
     ANSI_CSI,
     ANSI_TEXT_STYLES,
