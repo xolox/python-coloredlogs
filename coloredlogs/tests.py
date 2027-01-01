@@ -467,6 +467,34 @@ class ColoredLogsTestCase(TestCase):
                 output = capturer.get_text()
                 assert ANSI_CSI not in output
 
+    def test_html_reset_closes_nested_styles(self):
+        """Reset all styles after consecutive color and emphasis codes."""
+        for reset in ('\x1b[0m', '\x1b[m'):
+            text = '\x1b[31mred\x1b[1mbold' + reset + 'plain'
+            expected = (
+                '<span style="color:#DE382B">red'
+                '<span style="font-weight:bold">bold</span></span>plain'
+            )
+            self.assertEqual(expected, convert(text, code=False))
+
+    def test_html_without_final_reset(self):
+        """A truncated line should still produce a complete HTML fragment."""
+        expected = '<code><span style="font-weight:bold">bold</span></code>'
+        self.assertEqual(expected, convert('\x1b[1mbold'))
+
+    def test_html_black_palette_index(self):
+        """A zero palette index should leave the outer style intact."""
+        expected = (
+            '<span style="font-weight:bold">A'
+            '<span style="color:#000000">B</span></span>C'
+        )
+        self.assertEqual(expected, convert('\x1b[1mA\x1b[38;5;0mB\x1b[0mC', code=False))
+
+    def test_html_empty_reset(self):
+        """ESC[m is equivalent to ESC[0m."""
+        self.assertEqual(convert('\x1b[1mtext\x1b[0mplain'),
+                         convert('\x1b[1mtext\x1b[mplain'))
+
     def test_html_conversion(self):
         """Check the conversion from ANSI escape sequences to HTML."""
         # Check conversion of colored text.
